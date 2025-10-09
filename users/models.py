@@ -6,7 +6,6 @@ class User(AbstractUser):
     username = None
 
     email = models.EmailField(unique=True)
-    chat_id = models.BigIntegerField(verbose_name="ID чата в Telegram")
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

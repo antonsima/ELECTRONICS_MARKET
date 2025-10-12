@@ -131,7 +131,7 @@ class Employee(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user.get_full_name()} ({self.user.username})"
+        return f"{self.user.get_full_name()} ({self.user.email})"
 
     @property
     def is_active_employee(self):

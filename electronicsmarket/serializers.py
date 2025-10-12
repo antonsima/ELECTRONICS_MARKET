@@ -68,7 +68,6 @@ class NodeCreateSerializer(serializers.ModelSerializer):
 
 
 class EmployeeSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(source="user.username", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
     first_name = serializers.CharField(source="user.first_name", read_only=True)
     last_name = serializers.CharField(source="user.last_name", read_only=True)
@@ -77,7 +76,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
-            "username",
             "email",
             "first_name",
             "last_name",
@@ -90,8 +88,18 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    employee = EmployeeSerializer(read_only=True)
+    employee = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "first_name", "last_name", "employee"]
+        fields = ["id", "email", "first_name", "last_name", "employee"]
+
+    def get_employee(self, obj):
+        """Безопасное получение данных сотрудника"""
+        try:
+            # Проверяем, существует ли связанный объект Employee
+            if hasattr(obj, 'employee'):
+                return EmployeeSerializer(obj.employee).data
+            return None
+        except Employee.DoesNotExist:
+            return None

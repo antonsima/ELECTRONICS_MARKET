@@ -59,15 +59,6 @@ class NodeViewSet(viewsets.ModelViewSet):
         # Дополнительная валидация после сохранения
         instance.full_clean()
 
-    def perform_update(self, serializer):
-        """Обновление узла с защитой поля задолженности"""
-        # Запрещаем обновление задолженности через API
-        if "debt_to_supplier" in serializer.validated_data:
-            raise ValidationError(
-                {"debt_to_supplier": "Обновление задолженности через API запрещено"}
-            )
-        serializer.save()
-
     @action(detail=False, methods=["get"])
     def hierarchy(self, request):
         """Эндпоинт для получения полной иерархии сети"""
@@ -89,16 +80,6 @@ class NodeViewSet(viewsets.ModelViewSet):
             data["children"] = [self.build_hierarchy(child) for child in children]
 
         return data
-
-    @action(detail=True, methods=["post"])
-    def clear_debt(self, request, pk=None):
-        """Эндпоинт для очистки задолженности конкретного узла"""
-        node = self.get_object()
-        node.debt_to_supplier = 0.00
-        node.save()
-
-        serializer = self.get_serializer(node)
-        return Response(serializer.data)
 
     @action(detail=False, methods=["get"])
     def with_debt(self, request):

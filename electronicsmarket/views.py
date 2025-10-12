@@ -1,18 +1,18 @@
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.response import Response
 
 from users.models import User
-from .models import Contact, Product, Node, Employee
-from .serializers import (
-    ContactSerializer, ProductSerializer, NodeSerializer,
-    NodeCreateSerializer, EmployeeSerializer, UserSerializer
-)
-from .permissions import IsActiveEmployee
+
 from .filters import NodeFilter, ProductFilter
+from .models import Contact, Employee, Node, Product
+from .permissions import IsActiveEmployee
+from .serializers import (ContactSerializer, EmployeeSerializer,
+                          NodeCreateSerializer, NodeSerializer,
+                          ProductSerializer, UserSerializer)
 
 
 class ContactViewSet(viewsets.ModelViewSet):
@@ -20,7 +20,7 @@ class ContactViewSet(viewsets.ModelViewSet):
     serializer_class = ContactSerializer
     permission_classes = [IsAuthenticated, IsActiveEmployee]
     filter_backends = [DjangoFilterBackend]
-    filterset_fields = ['country', 'city']
+    filterset_fields = ["country", "city"]
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -30,22 +30,26 @@ class ProductViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = ProductFilter
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def recent(self, request):
         """Дополнительный эндпоинт для получения недавних продуктов"""
-        recent_products = Product.objects.order_by('-release_date')[:10]
+        recent_products = Product.objects.order_by("-release_date")[:10]
         serializer = self.get_serializer(recent_products, many=True)
         return Response(serializer.data)
 
 
 class NodeViewSet(viewsets.ModelViewSet):
-    queryset = Node.objects.all().select_related('contact', 'supplier').prefetch_related('products')
+    queryset = (
+        Node.objects.all()
+        .select_related("contact", "supplier")
+        .prefetch_related("products")
+    )
     permission_classes = [IsAuthenticated, IsActiveEmployee]
     filter_backends = [DjangoFilterBackend]
     filterset_class = NodeFilter
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action == "create":
             return NodeCreateSerializer
         return NodeSerializer
 
@@ -58,13 +62,13 @@ class NodeViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         """Обновление узла с защитой поля задолженности"""
         # Запрещаем обновление задолженности через API
-        if 'debt_to_supplier' in serializer.validated_data:
-            raise ValidationError({
-                'debt_to_supplier': 'Обновление задолженности через API запрещено'
-            })
+        if "debt_to_supplier" in serializer.validated_data:
+            raise ValidationError(
+                {"debt_to_supplier": "Обновление задолженности через API запрещено"}
+            )
         serializer.save()
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def hierarchy(self, request):
         """Эндпоинт для получения полной иерархии сети"""
         roots = Node.objects.filter(supplier=None)
@@ -82,11 +86,11 @@ class NodeViewSet(viewsets.ModelViewSet):
         data = serializer.data
 
         if children:
-            data['children'] = [self.build_hierarchy(child) for child in children]
+            data["children"] = [self.build_hierarchy(child) for child in children]
 
         return data
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def clear_debt(self, request, pk=None):
         """Эндпоинт для очистки задолженности конкретного узла"""
         node = self.get_object()
@@ -96,7 +100,7 @@ class NodeViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(node)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def with_debt(self, request):
         """Эндпоинт для узлов с задолженностью"""
         nodes_with_debt = Node.objects.filter(debt_to_supplier__gt=0)
@@ -111,7 +115,7 @@ class NodeViewSet(viewsets.ModelViewSet):
 
 
 class EmployeeViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Employee.objects.all().select_related('user')
+    queryset = Employee.objects.all().select_related("user")
     serializer_class = EmployeeSerializer
     permission_classes = [IsAuthenticated, IsActiveEmployee]
 
@@ -121,11 +125,11 @@ class EmployeeViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = User.objects.all().select_related('employee')
+    queryset = User.objects.all().select_related("employee")
     serializer_class = UserSerializer
     permission_classes = [IsAuthenticated, IsActiveEmployee]
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def me(self, request):
         """Эндпоинт для получения информации о текущем пользователе"""
         serializer = self.get_serializer(request.user)
